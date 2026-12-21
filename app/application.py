@@ -35,12 +35,10 @@ from app.components.history import (
 )
 
 load_dotenv()
-app = Flask(__name__)
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+app = Flask(__name__, template_folder=os.path.join(BASE_DIR, "templates"))
 
-app.secret_key = (
-    os.getenv("FLASK_SECRET_KEY")
-    or os.urandom(32)
-)
+app.secret_key = os.getenv("FLASK_SECRET_KEY") or os.urandom(32)
 
 logger = logging.getLogger(__name__)
 
@@ -119,20 +117,18 @@ def extract_answer(response):
 
 # create conversation
 def get_or_create_conversation(conversation_id, question):
+    """Return (conversation_id, is_new), creating a conversation if needed."""
     if conversation_id:
         try:
             conversation_id = int(conversation_id)
-            if conversation_exists(conversation_id):
-                session["activate_conversation"] = conversation_id
-                return conversation_id, False
-        except (ValueError,TypeError):
-            pass
-
-        conversation_id =  create_conversation(
-            question[:50]
-        )
-        session["active_conversation"] = conversation_id
-        return conversation_id, True
+        except (ValueError, TypeError):
+            conversation_id = None
+        if conversation_id and conversation_exists(conversation_id):
+            session["active_conversation"] = conversation_id
+            return conversation_id, False
+    conversation_id = create_conversation(question[:50])
+    session["active_conversation"] = conversation_id
+    return conversation_id, True
 
 #previous conversation history
 def get_previous_history(conversation_id):
@@ -156,7 +152,7 @@ def prepare_answer(question,chat_history):
 
     llm = load_llm()
     if llm is None:
-        raise RuntimeError("Groq LLM unavailable.")
+        raise RuntimeError("Groq LLM unavailable. Set GROQ_API_KEY in your .env file.")
 
     prompt = set_custom_prompt().format(
         local_context = local_context,
@@ -246,22 +242,18 @@ def chat():
     question = data.get("prompt","")
 
     if not isinstance(question,str):
-        return jsonify({"error": "invalide question."}),400
+        return jsonify({"error": "Invalid question."}),400
     question = question.strip()
     if not question:
         return jsonify({"error": "Please enter a question."}),400
-    if len(question) > 500:
+    if len(question) > 5000:
         return jsonify({"error": "Your question is too long."}),400
     conversation_id, is_new = get_or_create_conversation(
-        data.get("Conversation_id"),question
+        data.get("conversation_id"),question
     )
     try:
         chat_history = get_previous_history(conversation_id)
-
         save_message(conversation_id, "user", question)
-
-        answer, sources = generate_answer(question, chat_history)
-        save_message(conversation_id, "assistant", answer)
     except Exception:
         logger.exception("Could not save user message.")
         return jsonify({"error": "Could not save your message."}),500
@@ -297,7 +289,7 @@ def chat():
 
             llm = load_llm()
             if llm is None:
-                raise RuntimeError("Groq LLM unavailable.")
+                raise RuntimeError("Groq LLM unavailable. Set GROQ_API_KEY in your .env file.")
             #final prompt
             prompt = set_custom_prompt().format(
                 local_context = local_context,
@@ -307,38 +299,34 @@ def chat():
             )
             yield send_sse("status", {
                 "stage": "generating",
-                "message": "Genrating your answer..."
+                "message": "Generating your answer..."
             })
 
-            answer_part = [] #stores all answers chunks
+            answer_parts = []  # stores all answer chunks
 
             for chunk in llm.stream(prompt):
                 piece = extract_answer(chunk)
                 if piece:
-                    answer_part.append(piece)
-                    # sends token to the browser
-                    yield send_sse("token",{"token":piece})
-                #complete answer
-                answer = "".join(answer).strip()
-                if not answer:
-                    raise RuntimeError("Groq returned an empty answer.")
-                save_message(conversation_id,"assistant",answer)
+                    answer_parts.append(piece)
+                    yield send_sse("token", {"token": piece})
 
-                #send complete event
-                yield send_sse("done",{
-                    "answer":answer,
-                    "conversation_id":conversation_id,
-                    "sources":sources,
-                    "is_new":is_new,
-                    "title":question[:50]
-                })
+            answer = "".join(answer_parts).strip()
+            if not answer:
+                raise RuntimeError("Groq returned an empty answer.")
+            save_message(conversation_id, "assistant", answer)
+
+            yield send_sse("done", {
+                "answer": answer,
+                "conversation_id": conversation_id,
+                "sources": sources,
+                "is_new": is_new,
+                "title": question[:50],
+            })
         except Exception:
-            logger.exception("See Chat Failed.")
-            yield send_sse("error",{
-                "message":(
-                    "Unable to generate an answer."
-                    "Please try again."
-                )
+            logger.exception("Streaming chat failed.")
+            yield send_sse("error", {
+                "error": "Unable to generate an answer. Please try again.",
+                "message": "Unable to generate an answer. Please try again.",
             })
 
     return Response(

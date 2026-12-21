@@ -119,7 +119,7 @@ def set_custom_prompt():
     return PromptTemplate(
         template = CUSTOM_P,
         input_variables= [
-            "localcontext",
+            "local_context",
             "web_context",
             "chat_history",
             "question"

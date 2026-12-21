@@ -1,0 +1,2358 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedAI - Your Health Assistant</title>
+
+<!-- Markdown and HTML Sanitization -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+
+<!-- Elegant Fonts and Icons -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+<style>
+
+/* =========================================
+   1. GLOBAL THEME
+========================================= */
+
+:root {
+    --background: #F3EFE7;
+    --surface: #FFFDF9;
+    --surface-soft: #F8F5EF;
+
+    --sidebar: #303B32;
+    --sidebar-hover: #435044;
+
+    --primary: #657D68;
+    --primary-dark: #506853;
+    --primary-light: #E9EEE5;
+
+    --text: #373B34;
+    --muted: #89877D;
+
+    --border: #E8E1D6;
+
+    --user-message: #EAF0E6;
+    --ai-message: #F8F5EF;
+
+    --danger: #B66F62;
+    --danger-light: #F5E7E2;
+
+    --shadow: 0 5px 25px rgba(57, 49, 37, 0.06);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--background);
+    color: var(--text);
+}
+
+button, textarea {
+    font-family: inherit;
+}
+
+.container {
+    display: flex;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+/* =========================================
+   2. SIDEBAR
+========================================= */
+
+.sidebar {
+    width: 275px;
+    min-width: 275px;
+    background: var(--sidebar);
+    color: #F8F5ED;
+
+    padding: 25px 17px;
+
+    display: flex;
+    flex-direction: column;
+
+    overflow-y: auto;
+    flex-shrink: 0;
+}
+
+.sidebar::-webkit-scrollbar {
+    width: 5px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+    background: #687568;
+    border-radius: 10px;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+
+    padding: 5px 8px 25px;
+}
+
+.brand-icon {
+    width: 42px;
+    height: 42px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #718A70;
+    border-radius: 13px;
+
+    color: white;
+    font-size: 19px;
+}
+
+.brand-text h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: #FAF7F0;
+}
+
+.brand-text p {
+    font-size: 10px;
+    color: #C1C7B9;
+    margin-top: 2px;
+    letter-spacing: .4px;
+}
+
+.sidebar-label {
+    color: #AEB7A9;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+
+    padding: 5px 10px 12px;
+}
+
+/* New conversation */
+
+.new-chat {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    width: 100%;
+    padding: 13px 12px;
+
+    background: #718A70;
+    color: white;
+
+    text-decoration: none;
+    border-radius: 11px;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    margin-bottom: 28px;
+
+    transition: all .25s ease;
+}
+
+.new-chat i {
+    font-size: 15px;
+}
+
+.new-chat:hover {
+    background: #82977E;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,.12);
+}
+
+/* Chat history */
+
+.history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.history-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    padding: 11px 9px;
+
+    border-radius: 10px;
+    border: 1px solid transparent;
+
+    transition: .2s ease;
+}
+
+.history-item:hover {
+    background: var(--sidebar-hover);
+}
+
+.history-item.active {
+    background: #495849;
+    border-color: #71856D;
+}
+
+.history-question {
+    flex: 1;
+    min-width: 0;
+
+    color: #F7F4EC;
+    text-decoration: none;
+}
+
+.history-question strong {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 5px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.history-question span {
+    display: block;
+    font-size: 10px;
+    color: #BFC6B9;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Delete individual conversation */
+
+.delete-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 30px;
+    height: 30px;
+
+    border-radius: 8px;
+
+    background: rgba(190, 112, 97, .14);
+    color: #E9B5A8;
+
+    text-decoration: none;
+    font-size: 12px;
+
+    flex-shrink: 0;
+    transition: .2s ease;
+}
+
+.delete-btn:hover {
+    background: #B66F62;
+    color: white;
+}
+
+.no-history {
+    text-align: center;
+    color: #ADB5A8;
+    font-size: 12px;
+    padding: 20px 5px;
+}
+
+/* Sidebar bottom */
+
+.sidebar-footer {
+    margin-top: auto;
+    padding: 20px 8px 0;
+}
+
+.sidebar-footer-line {
+    height: 1px;
+    background: rgba(255,255,255,.12);
+    margin-bottom: 15px;
+}
+
+.sidebar-footer p {
+    font-size: 10px;
+    color: #B5BDAF;
+    text-align: center;
+    line-height: 1.6;
+}
+
+/* =========================================
+   3. MAIN CHAT AREA
+========================================= */
+
+.chat-area {
+    flex: 1;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    padding: 25px 35px 22px;
+    background: var(--background);
+}
+
+/* Top header */
+
+.top-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin-bottom: 22px;
+    min-height: 45px;
+}
+
+.header-title {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.header-icon {
+    width: 40px;
+    height: 40px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #E3E9DE;
+    color: var(--primary-dark);
+
+    border-radius: 12px;
+    font-size: 18px;
+}
+
+.header-title h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: #414B3E;
+}
+
+.header-title p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    padding: 8px 13px;
+
+    background: #E6ECE2;
+    border: 1px solid #D8E2D3;
+    border-radius: 30px;
+
+    color: #5B765D;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+    background: #79A77C;
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(121,167,124,.15);
+}
+
+/* =========================================
+   4. CHAT WINDOW
+========================================= */
+
+#chat-box {
+    flex: 1;
+    min-height: 0;
+
+    background: var(--surface);
+
+    border: 1px solid var(--border);
+    border-radius: 18px;
+
+    padding: 28px 32px;
+
+    overflow-y: auto;
+    scroll-behavior: smooth;
+
+    box-shadow: var(--shadow);
+}
+
+#chat-box::-webkit-scrollbar {
+    width: 6px;
+}
+
+#chat-box::-webkit-scrollbar-thumb {
+    background: #DCD5C9;
+    border-radius: 10px;
+}
+
+/* =========================================
+   5. EMPTY CHAT / WELCOME SCREEN
+========================================= */
+
+.empty-chat {
+    max-width: 560px;
+    margin: 90px auto 0;
+    text-align: center;
+}
+
+.welcome-icon {
+    width: 75px;
+    height: 75px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin: 0 auto 23px;
+
+    background: #E9EEE5;
+    border: 1px solid #DEE7D9;
+    border-radius: 23px;
+
+    color: #647C66;
+    font-size: 30px;
+}
+
+.empty-chat h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 29px;
+    font-weight: 600;
+    color: #414D3E;
+    margin-bottom: 12px;
+}
+
+.empty-chat p {
+    color: #8D8A7F;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+/* =========================================
+   6. MESSAGE BUBBLES
+========================================= */
+
+.message {
+    padding: 17px 20px;
+    margin-bottom: 18px;
+
+    border-radius: 15px;
+    border: 1px solid transparent;
+
+    overflow-wrap: anywhere;
+
+    animation: messageAppear .3s ease;
+}
+
+.user {
+    background: var(--user-message);
+    border-color: #DDE6D7;
+
+    max-width: 78%;
+    margin-left: auto;
+    text-align: left;
+}
+
+.assistant {
+    background: var(--ai-message);
+    border-color: #EAE3D8;
+
+    max-width: 92%;
+    margin-right: auto;
+}
+
+.role {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    margin-bottom: 9px;
+
+    font-size: 12px;
+    font-weight: 700;
+    color: #60765F;
+}
+
+.message-content {
+    font-size: 14px;
+    line-height: 1.8;
+    color: #44463F;
+    overflow-wrap: anywhere;
+}
+
+/* Markdown styling */
+
+.message-content p {
+    margin-bottom: 11px;
+}
+
+.message-content p:last-child {
+    margin-bottom: 0;
+}
+
+.message-content h1,
+.message-content h2,
+.message-content h3,
+.message-content h4 {
+    text-align: left;
+    font-family: 'DM Sans', sans-serif;
+
+    font-size: 17px;
+    color: #485644;
+
+    margin: 17px 0 9px;
+}
+
+.message-content ul,
+.message-content ol {
+    margin: 9px 0 13px 24px;
+}
+
+.message-content li {
+    margin-bottom: 6px;
+}
+
+.message-content strong {
+    font-weight: 700;
+    color: #394638;
+}
+
+.message-content blockquote {
+    border-left: 3px solid #91A28A;
+    padding-left: 13px;
+    margin: 12px 0;
+    color: #77796F;
+}
+
+.message-content code {
+    background: #EAE8DF;
+    padding: 3px 6px;
+    border-radius: 5px;
+    font-size: 13px;
+}
+
+.message-content pre {
+    white-space: pre-wrap;
+    overflow-x: auto;
+
+    background: #EEECE5;
+    padding: 14px;
+    border-radius: 9px;
+
+    margin: 12px 0;
+}
+
+.message-content pre code {
+    background: transparent;
+    padding: 0;
+}
+
+.message-content a {
+    color: #607D64;
+    overflow-wrap: anywhere;
+}
+
+.message-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 13px;
+}
+
+.message-content th,
+.message-content td {
+    border: 1px solid #E5DED3;
+    padding: 9px;
+    text-align: left;
+}
+
+.message-content th {
+    background: #EAEFE5;
+}
+
+.time {
+    font-size: 10px;
+    color: #A19D91;
+    margin-top: 10px;
+}
+
+/* =========================================
+   7. THINKING ANIMATION
+========================================= */
+
+.thinking-message {
+    background: transparent;
+    border: none;
+
+    padding: 10px 3px;
+    max-width: 550px;
+    margin-bottom: 15px;
+}
+
+.thinking-message .role {
+    display: none;
+}
+
+.thinking-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    padding: 18px;
+
+    background: #FAF8F2;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+
+    box-shadow: var(--shadow);
+}
+
+.ai-orb {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: linear-gradient(135deg, #607B63, #A4AD8C);
+    color: white;
+
+    border-radius: 50%;
+    font-size: 20px;
+
+    animation: orbPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes orbPulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(101,124,104,.25);
+    }
+
+    50% {
+        transform: scale(1.08);
+        box-shadow: 0 0 0 10px rgba(101,124,104,0);
+    }
+}
+
+.thinking-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.thinking-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #465444;
+    margin-bottom: 5px;
+}
+
+.thinking-subtitle {
+    font-size: 11px;
+    color: #8B897E;
+}
+
+.thinking-dots {
+    display: flex;
+    gap: 5px;
+    margin-top: 10px;
+}
+
+.thinking-dots span {
+    width: 6px;
+    height: 6px;
+
+    border-radius: 50%;
+    background: #81947A;
+
+    animation: dotBounce 1.2s infinite ease-in-out;
+}
+
+.thinking-dots span:nth-child(2) {
+    animation-delay: .2s;
+}
+
+.thinking-dots span:nth-child(3) {
+    animation-delay: .4s;
+}
+
+@keyframes dotBounce {
+    0%, 60%, 100% {
+        transform: translateY(0);
+        opacity: .4;
+    }
+
+    30% {
+        transform: translateY(-6px);
+        opacity: 1;
+    }
+}
+
+.thinking-progress {
+    height: 3px;
+    width: 100%;
+
+    margin-top: 13px;
+
+    background: #E7E3D9;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.thinking-progress::after {
+    content: "";
+    display: block;
+
+    width: 35%;
+    height: 100%;
+
+    background: linear-gradient(90deg, #71896F, #C1B18D, #71896F);
+
+    animation: progressMove 1.5s ease-in-out infinite;
+}
+
+@keyframes progressMove {
+    0% {
+        transform: translateX(-110%);
+    }
+
+    100% {
+        transform: translateX(300%);
+    }
+}
+
+/* =========================================
+   8. WEB SOURCES
+========================================= */
+
+.sources-container {
+    margin-top: 12px;
+    margin-bottom: 18px;
+
+    padding: 16px;
+
+    background: #FAF8F3;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    max-width: 90%;
+}
+
+.sources-heading {
+    font-size: 13px;
+    font-weight: 700;
+    color: #465444;
+    margin-bottom: 10px;
+}
+
+.source-card {
+    padding: 12px;
+    margin-top: 9px;
+
+    background: #FFFDF9;
+    border: 1px solid #E9E3D8;
+    border-radius: 9px;
+}
+
+.source-card a {
+    color: #657C68;
+    font-weight: 700;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+}
+
+.source-card a:hover {
+    text-decoration: underline;
+}
+
+.source-card p {
+    margin-top: 6px;
+    font-size: 11px;
+    color: #89877C;
+    line-height: 1.6;
+}
+
+/* =========================================
+   9. CHAT INPUT AREA
+========================================= */
+
+.input-section {
+    margin-top: 17px;
+}
+
+#chat-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.input-wrapper {
+    position: relative;
+}
+
+textarea {
+    display: block;
+
+    width: 100%;
+    min-height: 85px;
+    max-height: 220px;
+
+    padding: 17px 18px;
+
+    resize: vertical;
+
+    background: var(--surface);
+    color: var(--text);
+
+    border: 1px solid #DED7CA;
+    border-radius: 13px;
+
+    outline: none;
+
+    font-size: 14px;
+    line-height: 1.6;
+
+    transition: .2s ease;
+}
+
+textarea::placeholder {
+    color: #AAA598;
+}
+
+textarea:focus {
+    border-color: #82977F;
+    box-shadow: 0 0 0 3px rgba(101,124,104,.12);
+}
+
+.buttons {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.button-group {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+/* Send button */
+
+button {
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    transition: .2s ease;
+}
+
+.send-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    padding: 12px 23px;
+
+    background: var(--primary);
+    color: white;
+    border-radius: 9px;
+}
+
+.send-btn:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+}
+
+.send-btn:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Clear all chats */
+
+.clear-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 12px 15px;
+
+    background: var(--danger-light);
+    color: #A45D51;
+
+    border-radius: 9px;
+    text-decoration: none;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    transition: .2s ease;
+}
+
+.clear-btn:hover {
+    background: #EBD3CA;
+    color: #85483E;
+}
+
+/* Input disclaimer */
+
+.input-disclaimer {
+    text-align: center;
+    color: #A09B8E;
+    font-size: 10px;
+    margin-top: 12px;
+    line-height: 1.5;
+}
+
+/* =========================================
+   10. ERROR MESSAGE
+========================================= */
+
+.error {
+    color: #994E43;
+
+    margin-bottom: 12px;
+    padding: 12px;
+
+    background: #F8E8E3;
+    border: 1px solid #EBCFC6;
+    border-radius: 9px;
+
+    font-size: 12px;
+}
+
+/* =========================================
+   11. ANIMATIONS
+========================================= */
+
+@keyframes messageAppear {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================================
+   12. TABLET RESPONSIVENESS
+========================================= */
+
+@media(max-width: 950px) {
+
+    .sidebar {
+        width: 230px;
+        min-width: 230px;
+        padding: 20px 12px;
+    }
+
+    .chat-area {
+        padding: 20px;
+    }
+
+    #chat-box {
+        padding: 22px;
+    }
+
+}
+
+/* =========================================
+   13. MOBILE RESPONSIVENESS
+========================================= */
+
+@media(max-width: 650px) {
+
+    .sidebar {
+        width: 150px;
+        min-width: 150px;
+        padding: 12px 7px;
+    }
+
+    .sidebar-header {
+        gap: 6px;
+        padding: 5px 2px 18px;
+    }
+
+    .brand-icon {
+        width: 30px;
+        height: 30px;
+        font-size: 13px;
+        border-radius: 9px;
+    }
+
+    .brand-text h2 {
+        font-size: 15px;
+    }
+
+    .brand-text p {
+        font-size: 8px;
+    }
+
+    .sidebar-label {
+        font-size: 8px;
+        padding: 5px 4px 10px;
+    }
+
+    .new-chat {
+        padding: 10px 5px;
+        gap: 5px;
+        font-size: 10px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+
+    .history-item {
+        padding: 7px 5px;
+        gap: 4px;
+    }
+
+    .history-question strong {
+        font-size: 9px;
+    }
+
+    .history-question span {
+        font-size: 8px;
+    }
+
+    .delete-btn {
+        width: 23px;
+        height: 23px;
+        font-size: 9px;
+    }
+
+    .sidebar-footer p {
+        font-size: 8px;
+    }
+
+    .chat-area {
+        padding: 12px 9px;
+    }
+
+    .top-header {
+        margin-bottom: 12px;
+        min-height: 36px;
+    }
+
+    .header-icon {
+        width: 32px;
+        height: 32px;
+        font-size: 14px;
+        border-radius: 9px;
+    }
+
+    .header-title {
+        gap: 7px;
+    }
+
+    .header-title h1 {
+        font-size: 15px;
+    }
+
+    .header-title p {
+        font-size: 8px;
+    }
+
+    .status-indicator {
+        padding: 6px 8px;
+        font-size: 9px;
+        gap: 5px;
+    }
+
+    #chat-box {
+        padding: 12px;
+        border-radius: 12px;
+    }
+
+    .empty-chat {
+        margin-top: 75px;
+    }
+
+    .welcome-icon {
+        width: 55px;
+        height: 55px;
+        font-size: 22px;
+        border-radius: 17px;
+    }
+
+    .empty-chat h3 {
+        font-size: 21px;
+    }
+
+    .empty-chat p {
+        font-size: 11px;
+    }
+
+    .message {
+        padding: 12px;
+        margin-bottom: 12px;
+    }
+
+    .user,
+    .assistant {
+        max-width: 97%;
+    }
+
+    .role {
+        font-size: 10px;
+    }
+
+    .message-content {
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    .time {
+        font-size: 9px;
+    }
+
+    .thinking-card {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .ai-orb {
+        width: 35px;
+        height: 35px;
+        font-size: 16px;
+    }
+
+    .thinking-title {
+        font-size: 11px;
+    }
+
+    .thinking-subtitle {
+        font-size: 9px;
+    }
+
+    .sources-container {
+        max-width: 100%;
+        padding: 11px;
+    }
+
+    .input-section {
+        margin-top: 10px;
+    }
+
+    textarea {
+        min-height: 65px;
+        padding: 12px;
+        font-size: 12px;
+    }
+
+    .buttons {
+        gap: 7px;
+    }
+
+    .send-btn,
+    .clear-btn {
+        padding: 10px;
+        font-size: 10px;
+        gap: 5px;
+    }
+
+    .input-disclaimer {
+        font-size: 8px;
+        margin-top: 8px;
+    }
+
+}
+
+/* =========================================
+   14. SMALL SCREEN
+========================================= */
+
+@media(max-width: 400px) {
+
+    .sidebar {
+        width: 115px;
+        min-width: 115px;
+    }
+
+    .brand-text h2 {
+        font-size: 12px;
+    }
+
+    .brand-text p {
+        display: none;
+    }
+
+    .header-title h1 {
+        font-size: 13px;
+    }
+
+    .status-indicator {
+        font-size: 8px;
+    }
+
+    .buttons {
+        align-items: stretch;
+    }
+
+    .button-group {
+        gap: 5px;
+    }
+
+    .send-btn,
+    .clear-btn {
+        padding: 9px 7px;
+        font-size: 9px;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- =====================================
+         SIDEBAR
+    ====================================== -->
+
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+
+            <div class="brand-icon">
+                <i class="fa-solid fa-heart-pulse"></i>
+            </div>
+
+            <div class="brand-text">
+                <h2>MedAI</h2>
+                <p>HEALTH ASSISTANT</p>
+            </div>
+
+        </div>
+
+        <a href="{{ url_for('new_chat') }}" class="new-chat">
+            <i class="fa-solid fa-plus"></i>
+            <span>New Conversation</span>
+        </a>
+
+        <div class="sidebar-label">
+            <i class="fa-regular fa-clock"></i>
+            &nbsp; Recent Chats
+        </div>
+
+        <div class="history-list">
+
+            {% if conversations %}
+
+                {% for chat in conversations %}
+
+                    <div class="history-item
+                        {% if conversation_id == chat['id'] %}active{% endif %}">
+
+                        <a class="history-question"
+                           href="{{ url_for('index', conversation_id=chat['id']) }}">
+
+                            <strong>{{ chat['title'] }}</strong>
+
+                            <span>
+                                {{ chat['first_question'] or 'New conversation' }}
+                            </span>
+
+                        </a>
+
+                        <a href="{{ url_for('delete', chat_id=chat['id']) }}"
+                           class="delete-btn"
+                           onclick="return confirm('Are you sure you want to delete this conversation?')"
+                           title="Delete conversation"
+                           aria-label="Delete conversation">
+
+                            <i class="fa-regular fa-trash-can"></i>
+
+                        </a>
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p class="no-history">
+                    <i class="fa-regular fa-folder-open"></i>
+                    <br><br>
+                    No conversations yet
+                </p>
+
+            {% endif %}
+
+        </div>
+
+        <div class="sidebar-footer">
+
+            <div class="sidebar-footer-line"></div>
+
+            <p>
+                <i class="fa-solid fa-leaf"></i>
+                <br>
+                Your personal AI health companion
+                <br>
+                MedAI © 2026
+            </p>
+
+        </div>
+
+    </aside>
+
+
+    <!-- =====================================
+         MAIN CHAT AREA
+    ====================================== -->
+
+    <main class="chat-area">
+
+        <!-- Header -->
+
+        <div class="top-header">
+
+            <div class="header-title">
+
+                <div class="header-icon">
+                    <i class="fa-solid fa-stethoscope"></i>
+                </div>
+
+                <div>
+                    <h1>Medical AI Assistant</h1>
+                    <p>Your intelligent health companion</p>
+                </div>
+
+            </div>
+
+            <div class="status-indicator">
+                <span class="status-dot"></span>
+                AI Online
+            </div>
+
+        </div>
+
+
+        <!-- Error message -->
+
+        {% if error %}
+
+            <div class="error">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                {{ error }}
+            </div>
+
+        {% endif %}
+
+
+        <!-- Chat window -->
+
+        <div id="chat-box">
+
+            {% if messages %}
+
+                {% for msg in messages %}
+
+                    <div class="message {{ msg['role'] }}">
+
+                        <div class="role">
+
+                            {% if msg['role'] == 'user' %}
+
+                                <i class="fa-solid fa-user"></i>
+                                You
+
+                            {% else %}
+
+                                <i class="fa-solid fa-heart-pulse"></i>
+                                MedAI Assistant
+
+                            {% endif %}
+
+                        </div>
+
+                        <div class="message-content">{{ msg['content'] | e }}</div>
+
+                        <div class="time">
+                            {{ msg['time'] }}
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <div class="empty-chat">
+
+                    <div class="welcome-icon">
+                        <i class="fa-solid fa-heart-pulse"></i>
+                    </div>
+
+                    <h3>How can I help you today?</h3>
+
+                    <p>
+                        Welcome to MedAI, your intelligent medical assistant.
+                        <br>
+                        Ask a health-related question to get started.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- =================================
+             INPUT SECTION
+        ================================== -->
+
+        <div class="input-section">
+
+            <form id="chat-form"
+                  method="POST"
+                  action="{{ url_for('index') }}">
+
+                <input type="hidden"
+                       name="conversation_id"
+                       id="conversation_id"
+                       value="{{ conversation_id or '' }}">
+
+                <div class="input-wrapper">
+
+                    <textarea
+                        id="prompt"
+                        name="prompt"
+                        placeholder="Ask your medical question..."
+                        required
+                    ></textarea>
+
+                </div>
+
+
+                <div class="buttons">
+
+                    <div class="button-group">
+
+                        <button class="send-btn"
+                                id="send-btn"
+                                type="submit">
+
+                            <i class="fa-solid fa-paper-plane"></i>
+                            Send Message
+
+                        </button>
+
+                    </div>
+
+
+                    <a href="{{ url_for('clear') }}"
+                       class="clear-btn"
+                       onclick="return confirm('Are you sure you want to delete ALL conversations? This action cannot be undone.')">
+
+                        <i class="fa-solid fa-broom"></i>
+                        Clear All Chats
+
+                    </a>
+
+                </div>
+
+            </form>
+
+            <p class="input-disclaimer">
+                <i class="fa-solid fa-shield-heart"></i>
+                MedAI provides informational assistance and does not replace
+                professional medical diagnosis or treatment.
+            </p>
+
+        </div>
+
+    </main>
+
+</div>
+
+
+<!-- =========================================
+     JAVASCRIPT
+========================================= -->
+
+<script>
+
+const chatBox = document.getElementById("chat-box");
+const chatForm = document.getElementById("chat-form");
+const promptInput = document.getElementById("prompt");
+const sendButton = document.getElementById("send-btn");
+const conversationInput = document.getElementById("conversation_id");
+
+
+/* =========================================
+   INITIAL SETUP
+========================================= */
+
+chatBox.scrollTop = chatBox.scrollHeight;
+
+promptInput.focus();
+
+
+/* =========================================
+   MARKDOWN RENDERING
+========================================= */
+
+function renderMarkdown(element, answer) {
+
+    if (
+        typeof marked === "undefined" ||
+        typeof DOMPurify === "undefined"
+    ) {
+
+        element.textContent = answer || "";
+        return;
+
+    }
+
+    const html = marked.parse(answer || "");
+
+    element.innerHTML = DOMPurify.sanitize(html);
+
+}
+
+
+/* Render previously saved assistant messages */
+
+function renderPreviousMessages() {
+
+    document.querySelectorAll(
+        "#chat-box .message.assistant .message-content"
+    ).forEach(element => {
+
+        const savedText = element.textContent;
+
+        renderMarkdown(element, savedText);
+
+    });
+
+}
+
+renderPreviousMessages();
+
+
+/* =========================================
+   APPEND MESSAGE
+========================================= */
+
+function appendMessage(role, content) {
+
+    const message = document.createElement("div");
+
+    message.className = `message ${role}`;
+
+
+    const roleElement = document.createElement("div");
+
+    roleElement.className = "role";
+
+    const roleIcon = document.createElement("i");
+
+    roleIcon.className = role === "user"
+        ? "fa-solid fa-user"
+        : "fa-solid fa-heart-pulse";
+
+    roleElement.appendChild(roleIcon);
+
+    roleElement.appendChild(
+        document.createTextNode(
+            role === "user" ? " You" : " MedAI Assistant"
+        )
+    );
+
+
+    const contentElement = document.createElement("div");
+
+    contentElement.className = "message-content";
+
+    contentElement.textContent = content;
+
+
+    const timeElement = document.createElement("div");
+
+    timeElement.className = "time";
+
+    timeElement.textContent = new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+
+
+    message.appendChild(roleElement);
+    message.appendChild(contentElement);
+    message.appendChild(timeElement);
+
+    chatBox.appendChild(message);
+
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+
+    return {
+        message,
+        contentElement
+    };
+
+}
+
+
+/* =========================================
+   THINKING ANIMATION
+========================================= */
+
+function createThinkingMessage() {
+
+    const message = document.createElement("div");
+
+    message.className = "message assistant thinking-message";
+
+
+    const card = document.createElement("div");
+
+    card.className = "thinking-card";
+
+
+    const orb = document.createElement("div");
+
+    orb.className = "ai-orb";
+    orb.textContent = "✦";
+
+
+    const info = document.createElement("div");
+
+    info.className = "thinking-info";
+
+
+    const title = document.createElement("div");
+
+    title.className = "thinking-title";
+
+    title.textContent = "Searching medical knowledge...";
+
+
+    const subtitle = document.createElement("div");
+
+    subtitle.className = "thinking-subtitle";
+
+    subtitle.textContent = "Finding relevant medical information";
+
+
+    const dots = document.createElement("div");
+
+    dots.className = "thinking-dots";
+
+    for (let i = 0; i < 3; i++) {
+
+        const dot = document.createElement("span");
+
+        dots.appendChild(dot);
+
+    }
+
+
+    const progress = document.createElement("div");
+
+    progress.className = "thinking-progress";
+
+
+    info.appendChild(title);
+    info.appendChild(subtitle);
+    info.appendChild(dots);
+    info.appendChild(progress);
+
+    card.appendChild(orb);
+    card.appendChild(info);
+
+    message.appendChild(card);
+
+    chatBox.appendChild(message);
+
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    return message;
+
+}
+
+
+/* =========================================
+   UPDATE THINKING STATUS
+========================================= */
+
+function updateThinking(loader, stage, message) {
+
+    const title = loader.querySelector(".thinking-title");
+
+    const subtitle = loader.querySelector(".thinking-subtitle");
+
+    const orb = loader.querySelector(".ai-orb");
+
+
+    if (!title || !subtitle || !orb) return;
+
+
+    if (stage === "search") {
+
+        orb.textContent = "⌕";
+
+        title.textContent = "Searching medical documents...";
+
+    }
+
+    else if (stage === "web") {
+
+        orb.textContent = "🌐";
+
+        title.textContent = "Searching the web...";
+
+    }
+
+    else if (stage === "local") {
+
+        orb.textContent = "📚";
+
+        title.textContent = "Using medical knowledge...";
+
+    }
+
+    else if (stage === "thinking") {
+
+        orb.textContent = "✦";
+
+        title.textContent = "Thinking and analyzing...";
+
+    }
+
+    else if (stage === "generating") {
+
+        orb.textContent = "✧";
+
+        title.textContent = "Preparing your answer...";
+
+    }
+
+
+    subtitle.textContent = message || "";
+
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+}
+
+
+/* =========================================
+   WEB SOURCES
+========================================= */
+
+function appendSources(sources) {
+
+    if (!Array.isArray(sources) || sources.length === 0) return;
+
+
+    const container = document.createElement("div");
+
+    container.className = "sources-container";
+
+
+    const heading = document.createElement("div");
+
+    heading.className = "sources-heading";
+
+    heading.innerHTML =
+        '<i class="fa-solid fa-globe"></i> Web Sources';
+
+
+    container.appendChild(heading);
+
+
+    sources.forEach((source, index) => {
+
+        try {
+
+            const url = new URL(source.url);
+
+            if (!["http:", "https:"].includes(url.protocol)) return;
+
+
+            const card = document.createElement("div");
+
+            card.className = "source-card";
+
+
+            const link = document.createElement("a");
+
+            link.href = url.href;
+
+            link.target = "_blank";
+
+            link.rel = "noopener noreferrer";
+
+            link.textContent =
+                `[${index + 1}] ${source.title || "Web source"}`;
+
+
+            const description = document.createElement("p");
+
+            description.textContent = source.snippet || "";
+
+
+            card.appendChild(link);
+
+            card.appendChild(description);
+
+            container.appendChild(card);
+
+        }
+
+        catch (error) {
+
+            console.warn("Invalid source URL", source.url);
+
+        }
+
+    });
+
+
+    if (container.querySelector(".source-card")) {
+
+        chatBox.appendChild(container);
+
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+    }
+
+}
+
+
+/* =========================================
+   UPDATE SIDEBAR
+========================================= */
+
+function updateSidebar(id, title) {
+
+    const sidebar = document.querySelector(".sidebar");
+
+    const historyList = sidebar.querySelector(".history-list");
+
+
+    const item = document.createElement("div");
+
+    item.className = "history-item active";
+
+
+    const questionLink = document.createElement("a");
+
+    questionLink.className = "history-question";
+
+    questionLink.href =
+        `/?conversation_id=${encodeURIComponent(id)}`;
+
+
+    const strong = document.createElement("strong");
+
+    strong.textContent = title;
+
+
+    const span = document.createElement("span");
+
+    span.textContent = title;
+
+
+    questionLink.appendChild(strong);
+
+    questionLink.appendChild(span);
+
+
+    const deleteLink = document.createElement("a");
+
+    deleteLink.className = "delete-btn";
+
+    deleteLink.href = `/delete/${encodeURIComponent(id)}`;
+
+    deleteLink.title = "Delete conversation";
+
+    deleteLink.setAttribute("aria-label", "Delete conversation");
+
+
+    const deleteIcon = document.createElement("i");
+
+    deleteIcon.className = "fa-regular fa-trash-can";
+
+    deleteLink.appendChild(deleteIcon);
+
+
+    deleteLink.onclick = () =>
+        confirm("Are you sure you want to delete this conversation?");
+
+
+    item.appendChild(questionLink);
+
+    item.appendChild(deleteLink);
+
+
+    const noHistory = historyList.querySelector(".no-history");
+
+    if (noHistory) noHistory.remove();
+
+
+    historyList.prepend(item);
+
+}
+
+
+/* =========================================
+   SERVER-SENT EVENTS STREAMING
+========================================= */
+
+async function readStream(response, loader) {
+
+    const reader = response.body.getReader();
+
+    const decoder = new TextDecoder();
+
+    let buffer = "";
+
+    let completed = false;
+
+    let assistantMessage = null;
+
+    let completeAnswer = "";
+
+
+    async function processEvent(eventText) {
+
+        const lines = eventText.split(/\r?\n/);
+
+        const eventLine = lines.find(line =>
+            line.startsWith("event:")
+        );
+
+        const dataLines = lines.filter(line =>
+            line.startsWith("data:")
+        );
+
+
+        if (!dataLines.length) return;
+
+
+        const eventName = eventLine
+            ? eventLine.substring(6).trim()
+            : "message";
+
+
+        const dataText = dataLines.map(line =>
+            line.substring(5).replace(/^ /, "")
+        ).join("\n");
+
+
+        let data;
+
+        try {
+
+            data = JSON.parse(dataText);
+
+        }
+
+        catch (error) {
+
+            console.warn("Invalid SSE data", error);
+
+            return;
+
+        }
+
+
+        /* STATUS EVENT */
+
+        if (eventName === "status") {
+
+            updateThinking(
+                loader,
+                data.stage,
+                data.message
+            );
+
+        }
+
+
+        /* TOKEN EVENT */
+
+        else if (eventName === "token") {
+
+            if (!assistantMessage) {
+
+                if (loader.isConnected) {
+                    loader.remove();
+                }
+
+                assistantMessage = appendMessage(
+                    "assistant",
+                    ""
+                );
+
+            }
+
+
+            completeAnswer += data.token || "";
+
+
+            // Display incoming tokens as plain text.
+
+            assistantMessage.contentElement.textContent =
+                completeAnswer;
+
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+        }
+
+
+        /* DONE EVENT */
+
+        else if (eventName === "done") {
+
+            completed = true;
+
+
+            if (loader.isConnected) {
+                loader.remove();
+            }
+
+
+            completeAnswer = data.answer || completeAnswer;
+
+
+            if (!assistantMessage) {
+
+                assistantMessage = appendMessage(
+                    "assistant",
+                    ""
+                );
+
+            }
+
+
+            // Render final Markdown response.
+
+            renderMarkdown(
+                assistantMessage.contentElement,
+                completeAnswer
+            );
+
+
+            // Save conversation ID.
+
+            conversationInput.value =
+                data.conversation_id || "";
+
+
+            // Display web sources.
+
+            if (data.sources && data.sources.length) {
+
+                appendSources(data.sources);
+
+            }
+
+
+            // Add new conversation to sidebar.
+
+            if (data.is_new) {
+
+                updateSidebar(
+                    data.conversation_id,
+                    data.title || "New conversation"
+                );
+
+            }
+
+        }
+
+
+        /* ERROR EVENT */
+
+        else if (eventName === "error") {
+
+            completed = true;
+
+
+            if (loader.isConnected) {
+                loader.remove();
+            }
+
+
+            if (!assistantMessage) {
+
+                appendMessage(
+                    "assistant",
+                    data.error || "Sorry, something went wrong. Please try again."
+                );
+
+            }
+
+        }
+
+    }
+
+
+    /* Read streaming response */
+
+    while (true) {
+
+        const { value, done } = await reader.read();
+
+        if (done) break;
+
+
+        buffer += decoder.decode(
+            value,
+            { stream: true }
+        );
+
+
+        const events = buffer.split(/\r?\n\r?\n/);
+
+        buffer = events.pop();
+
+
+        for (const eventText of events) {
+
+            await processEvent(eventText);
+
+        }
+
+    }
+
+
+    buffer += decoder.decode();
+
+
+    if (buffer.trim()) {
+
+        await processEvent(buffer);
+
+    }
+
+
+    if (!completed) {
+
+        throw new Error(
+            "Connection ended before receiving the answer."
+        );
+
+    }
+
+}
+
+
+/* =========================================
+   SEND MESSAGE
+========================================= */
+
+chatForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+
+    const userQuestion = promptInput.value.trim();
+
+
+    if (!userQuestion || sendButton.disabled) return;
+
+
+    // Remove welcome screen.
+
+    const emptyChat = chatBox.querySelector(".empty-chat");
+
+    if (emptyChat) {
+
+        emptyChat.remove();
+
+    }
+
+
+    // Display user question immediately.
+
+    appendMessage("user", userQuestion);
+
+
+    // Clear input.
+
+    promptInput.value = "";
+
+    promptInput.style.height = "auto";
+
+
+    const loader = createThinkingMessage();
+
+
+    // Disable button while processing.
+
+    sendButton.disabled = true;
+
+    sendButton.innerHTML =
+        '<i class="fa-solid fa-spinner fa-spin"></i> Thinking...';
+
+
+    try {
+
+        const response = await fetch("/chat", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                prompt: userQuestion,
+
+                conversation_id: conversationInput.value
+
+            })
+
+        });
+
+
+        if (!response.ok) {
+
+            let errorMessage = "Request failed.";
+
+            try {
+
+                const errorData = await response.json();
+
+                errorMessage =
+                    errorData.error || errorMessage;
+
+            }
+
+            catch (_) {}
+
+
+            throw new Error(errorMessage);
+
+        }
+
+
+        if (!response.body) {
+
+            throw new Error("Streaming is not supported.");
+
+        }
+
+
+        await readStream(response, loader);
+
+    }
+
+
+    catch (error) {
+
+        console.error("CHAT ERROR:", error);
+
+
+        if (loader.isConnected) {
+
+            loader.remove();
+
+        }
+
+
+        appendMessage(
+            "assistant",
+            "Sorry, something went wrong. Please try again. Error: " + error.message
+        );
+
+    }
+
+
+    finally {
+
+        sendButton.disabled = false;
+
+        sendButton.innerHTML =
+            '<i class="fa-solid fa-paper-plane"></i> Send Message';
+
+        promptInput.focus();
+
+    }
+
+});
+
+
+/* =========================================
+   ENTER TO SEND
+========================================= */
+
+promptInput.addEventListener("keydown", function(event) {
+
+    if (
+        event.key === "Enter" &&
+        !event.shiftKey &&
+        !event.isComposing
+    ) {
+
+        event.preventDefault();
+
+        chatForm.requestSubmit();
+
+    }
+
+});
+
+
+/* =========================================
+   AUTO-RESIZE TEXTAREA
+========================================= */
+
+promptInput.addEventListener("input", function() {
+
+    this.style.height = "auto";
+
+    this.style.height =
+        Math.min(this.scrollHeight, 220) + "px";
+
+});
+
+
+</script>
+
+</body>
+</html>

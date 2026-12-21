@@ -19,7 +19,7 @@ def search_web(query, max_results=5):
 
         for item in result or []:
             title = (item.get("title") or "").strip()  #webpage title extract, if missing - use empty str, remove unnecesary spaces
-            url = (item.get("herf") or "").strip()
+            url = (item.get("href") or "").strip()
             snippet = (item.get("body") or "").strip()
 
             if not url.startswith(("http://","https://")):
