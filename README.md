@@ -11,6 +11,18 @@ conversation history.
 > consult a qualified healthcare professional, and seek immediate emergency
 > care in an emergency.
 
+## Screenshots
+
+![MedAI chat interface on desktop, showing the conversation sidebar and a demo conversation about vitamin D deficiency with a sources note and medical disclaimer](docs/screenshots/medai-chat.svg)
+
+*Desktop view with an illustrative demo conversation (seeded sample content, not a live model response).*
+
+<p align="center">
+  <img src="docs/screenshots/medai-mobile.svg" alt="MedAI chat interface at mobile width, showing the same demo conversation" width="320">
+</p>
+
+*Mobile-width view of the same demo conversation.*
+
 ## Architecture
 
 ```
