@@ -131,6 +131,13 @@ tests/                  Mocked-LLM and no-key tests
 - No evaluation metrics are claimed yet; answer quality has not been formally
   benchmarked.
 
+## Guided workflow
+
+Prefer a guided workflow? The method behind MedAI — PDF ingestion, FAISS
+retrieval, a streaming Flask chat UI, saved history and mocked-LLM tests — is
+available as an agent skill on Agensi:
+[Build a RAG Chatbot Over Your PDFs — LangChain & FAISS](https://www.agensi.io/skills/build-a-rag-chatbot-over-your-pdfs-langchain-faiss)
+
 ## Author
 
 Built by Souvik Swayang Prakash as an AI/ML portfolio project.
